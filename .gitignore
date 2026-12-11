@@ -1,3 +1,18 @@
 node_modules/
 .env
 dist/
+
+# Test coverage
+coverage/
+
+# OpenTofu / Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# Local backups
+backups/
+
+# Local env files (the example stays tracked)
+.env.*
+!.env.example

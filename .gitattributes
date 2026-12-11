@@ -1,0 +1,3 @@
+# Normalize line endings: LF in the repository and in the working tree,
+# so shell scripts and container builds behave the same on Windows, WSL and CI.
+* text=auto eol=lf
