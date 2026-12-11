@@ -9,7 +9,7 @@ Full-stack survey editor and filler web application built with the MERN stack.
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/) v18+
+- [Node.js](https://nodejs.org/) v20.19+
 - [MongoDB](https://www.mongodb.com/try/download/community) running locally, or a [MongoDB Atlas](https://www.mongodb.com/atlas) connection string
 
 ## Setup
@@ -35,7 +35,19 @@ PORT=<port>
 MONGODB_URL=<mongodb_connection_string>
 JWT_SECRET=<jwt_secret>
 CORS_ORIGIN=<frontend_url>
+SEED_PASSWORD=<demo_user_password>   # only needed for the optional seed script
 ```
+
+#### Optional: demo data
+
+`npm run seed` fills an **empty** database with 6 demo users, 6 forms and 6 responses. All demo users share the password from `SEED_PASSWORD`, which must be a strong password (min. 8 characters with lowercase, uppercase, number and symbol). There is no default value, and the script refuses to run when `NODE_ENV=production`.
+
+```bash
+cd backend
+SEED_PASSWORD='<choose-a-strong-password>' npm run seed
+```
+
+The usernames are `alice_editor`, `bob_editor`, `carol_editor` (editors) and `dave_filler`, `eve_filler`, `frank_filler` (fillers); the e-mail addresses are `<name>@example.com`.
 
 ### 3. Frontend
 
