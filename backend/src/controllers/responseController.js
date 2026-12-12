@@ -1,7 +1,10 @@
 import Response from "../models/Response.js";
 import Form from "../models/Form.js";
 import { handleError } from "../utils/handleError.js";
+import { validateAnswers } from "../utils/validateAnswers.js";
 import { responsesSubmittedTotal, responseRejectionsTotal } from "../config/metrics.js";
+
+const DUPLICATE_RESPONSE_ERROR = "You have already submitted a response to this form.";
 
 export async function submitResponse(req, res) {
     try {
@@ -20,27 +23,13 @@ export async function submitResponse(req, res) {
         const existing = await Response.findOne({ formId, userId: req.user._id });
         if (existing) {
             responseRejectionsTotal.inc({ reason: "duplicate" });
-            return res.status(409).json({ error: "You have already submitted a response to this form." });
+            return res.status(409).json({ error: DUPLICATE_RESPONSE_ERROR });
         }
 
-        const answerMap = new Map(
-            (answers || []).map(a => [a.questionId.toString(), a.value])
-        );
-        for (const question of form.questions) {
-            if (question.required) {
-                const value = answerMap.get(question._id.toString());
-                const isEmpty =
-                    value === undefined ||
-                    value === null ||
-                    value === '' ||
-                    (Array.isArray(value) && value.length === 0);
-                if (isEmpty) {
-                    responseRejectionsTotal.inc({ reason: "missing_required" });
-                    return res.status(400).json({
-                        error: `Required question "${question.label}" is not answered.`
-                    });
-                }
-            }
+        const problem = validateAnswers(form, answers);
+        if (problem) {
+            responseRejectionsTotal.inc({ reason: problem.reason });
+            return res.status(400).json({ error: problem.error });
         }
 
         const newResponse = new Response({
@@ -52,6 +41,12 @@ export async function submitResponse(req, res) {
         responsesSubmittedTotal.inc();
         res.status(201).json(newResponse);
     } catch (error) {
+        // Two concurrent submissions can both pass the check above; the unique
+        // index stops the second one.
+        if (error.code === 11000) {
+            responseRejectionsTotal.inc({ reason: "duplicate" });
+            return res.status(409).json({ error: DUPLICATE_RESPONSE_ERROR });
+        }
         return handleError(error, res, "submitResponse controller");
     }
 }

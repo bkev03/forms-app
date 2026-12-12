@@ -43,7 +43,7 @@ export const authLoginsTotal = new client.Counter({
 });
 
 // Start every known series at zero, so rates are correct from the first event.
-for (const reason of ["form_not_found", "form_closed", "duplicate", "missing_required"]) {
+for (const reason of ["form_not_found", "form_closed", "duplicate", "missing_required", "invalid_answer"]) {
     responseRejectionsTotal.inc({ reason }, 0);
 }
 for (const result of ["success", "failure"]) {

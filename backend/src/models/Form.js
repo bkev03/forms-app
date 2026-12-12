@@ -43,6 +43,9 @@ const FormSchema = new mongoose.Schema({
     questions: [QuestionSchema]
 }, { timestamps: true });
 
+FormSchema.index({ isOpen: 1, createdAt: -1 });
+FormSchema.index({ owner: 1, createdAt: -1 });
+
 const Form = mongoose.model("Form", FormSchema);
 
 export default Form;
