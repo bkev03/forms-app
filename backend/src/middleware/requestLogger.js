@@ -5,8 +5,8 @@ import { logger } from "../config/logger.js";
 // A caller-supplied id is only reused if it is short and harmless to log.
 const REQUEST_ID_PATTERN = /^[\w.-]{1,64}$/;
 
-// Probes run every few seconds and would drown out real traffic.
-const IGNORED_PATHS = new Set(["/healthz", "/readyz"]);
+// Probes and scrapes run every few seconds and would drown out real traffic.
+const IGNORED_PATHS = new Set(["/healthz", "/readyz", "/metrics"]);
 
 // One log line per request. Headers, bodies and client addresses are left out
 // on purpose, so tokens, passwords and personal data never reach the logs.

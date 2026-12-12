@@ -1,11 +1,21 @@
 import express from "express";
 import cors from "cors";
 import { requestLogger } from "./middleware/requestLogger.js";
+import { httpMetrics } from "./middleware/httpMetrics.js";
 import formRoutes from "./routes/formRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import responseRoutes from "./routes/responseRoutes.js";
 import healthRoutes from "./routes/healthRoutes.js";
 import { apiNotFound, errorHandler } from "./middleware/errorHandlers.js";
+
+// Remembers where a router is mounted; Express forgets it when an error leaves
+// the router, and the metrics need the full route template.
+function mount(app, path, router) {
+    app.use(path, (req, res, next) => {
+        res.locals.mountPath = path;
+        next();
+    }, router);
+}
 
 // Builds the Express application without starting a server or touching the
 // database, so it can be imported by tests and by the real server bootstrap.
@@ -13,6 +23,7 @@ export function createApp() {
     const app = express();
 
     app.use(requestLogger);
+    app.use(httpMetrics);
     app.use(cors({ origin: process.env.CORS_ORIGIN || "*" }));
     app.use(express.json());
 
@@ -21,9 +32,9 @@ export function createApp() {
     });
 
     app.use(healthRoutes);
-    app.use("/api/forms", formRoutes);
-    app.use("/api/users", userRoutes);
-    app.use("/api/responses", responseRoutes);
+    mount(app, "/api/forms", formRoutes);
+    mount(app, "/api/users", userRoutes);
+    mount(app, "/api/responses", responseRoutes);
 
     app.use("/api", apiNotFound);
     app.use(errorHandler);

@@ -1,6 +1,7 @@
 import Response from "../models/Response.js";
 import Form from "../models/Form.js";
 import { handleError } from "../utils/handleError.js";
+import { responsesSubmittedTotal, responseRejectionsTotal } from "../config/metrics.js";
 
 export async function submitResponse(req, res) {
     try {
@@ -8,14 +9,17 @@ export async function submitResponse(req, res) {
 
         const form = await Form.findById(formId);
         if (!form) {
+            responseRejectionsTotal.inc({ reason: "form_not_found" });
             return res.status(404).json({ error: "Form not found." });
         }
         if (!form.isOpen) {
+            responseRejectionsTotal.inc({ reason: "form_closed" });
             return res.status(403).json({ error: "This form is no longer accepting responses." });
         }
 
         const existing = await Response.findOne({ formId, userId: req.user._id });
         if (existing) {
+            responseRejectionsTotal.inc({ reason: "duplicate" });
             return res.status(409).json({ error: "You have already submitted a response to this form." });
         }
 
@@ -31,6 +35,7 @@ export async function submitResponse(req, res) {
                     value === '' ||
                     (Array.isArray(value) && value.length === 0);
                 if (isEmpty) {
+                    responseRejectionsTotal.inc({ reason: "missing_required" });
                     return res.status(400).json({
                         error: `Required question "${question.label}" is not answered.`
                     });
@@ -44,6 +49,7 @@ export async function submitResponse(req, res) {
             answers
         });
         await newResponse.save();
+        responsesSubmittedTotal.inc();
         res.status(201).json(newResponse);
     } catch (error) {
         return handleError(error, res, "submitResponse controller");

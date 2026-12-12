@@ -1,5 +1,6 @@
 import express from "express";
 import mongoose from "mongoose";
+import { registry } from "../config/metrics.js";
 
 const PING_TIMEOUT_MS = 2000;
 
@@ -45,6 +46,12 @@ router.get("/api/version", (req, res) => {
         version: process.env.APP_VERSION || "dev",
         gitSha: process.env.GIT_SHA || "unknown"
     });
+});
+
+// Scraped by Prometheus. Outside /api, so the public reverse proxy does not expose it.
+router.get("/metrics", async (req, res) => {
+    res.set("Content-Type", registry.contentType);
+    res.send(await registry.metrics());
 });
 
 export default router;

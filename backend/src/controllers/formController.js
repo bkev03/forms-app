@@ -1,6 +1,7 @@
 import Form from "../models/Form.js";
 import Response from "../models/Response.js";
 import { handleError } from "../utils/handleError.js";
+import { formsCreatedTotal } from "../config/metrics.js";
 
 export async function createForm(req, res) {
     try {
@@ -13,6 +14,7 @@ export async function createForm(req, res) {
             questions
         });
         await newForm.save();
+        formsCreatedTotal.inc();
         res.status(201).json(newForm);
     } catch (error) {
         return handleError(error, res, "createForm controller");

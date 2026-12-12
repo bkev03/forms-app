@@ -131,6 +131,7 @@ Paginated endpoints accept `?page=1&limit=20` query parameters (max limit: 100).
 | GET | /healthz | Liveness: the process is up (does not check the database) |
 | GET | /readyz | Readiness: `200` only when MongoDB answers a ping, otherwise `503` |
 | GET | /api/version | Returns `{ version, gitSha }` from `APP_VERSION` / `GIT_SHA` |
+| GET | /metrics | Prometheus metrics: HTTP rate and duration per route template, business counters, Node.js runtime |
 
 On `SIGTERM` / `SIGINT` the backend stops accepting connections, finishes in-flight requests and closes the database connection.
 

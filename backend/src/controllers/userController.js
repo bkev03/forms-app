@@ -1,5 +1,6 @@
 import User from "../models/User.js";
 import jwt from "jsonwebtoken";
+import { authLoginsTotal } from "../config/metrics.js";
 
 function createToken(_id) {
     return jwt.sign({ _id }, process.env.JWT_SECRET, { expiresIn: '3d' });
@@ -12,8 +13,10 @@ export async function loginUser(req, res) {
         const user = await User.login(email, password);
         const token = createToken(user._id);
 
+        authLoginsTotal.inc({ result: "success" });
         res.status(200).json({ _id: user._id, email, role: user.role, token, message: "Successful login." });
     } catch (error) {
+        authLoginsTotal.inc({ result: "failure" });
         req.log.warn({ reason: error.message }, "Login failed.");
         res.status(400).json({ error: error.message });
     }
