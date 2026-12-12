@@ -2,6 +2,7 @@ import Form from "../models/Form.js";
 import Response from "../models/Response.js";
 import Job from "../models/Job.js";
 import { handleError } from "../utils/handleError.js";
+import { parsePagination } from "../utils/pagination.js";
 import { formsCreatedTotal, formStatsDuration } from "../config/metrics.js";
 import { getStatsForForm } from "../services/statsService.js";
 
@@ -25,9 +26,7 @@ export async function createForm(req, res) {
 
 export async function getAllOpenForms(req, res) {
     try {
-        const page = Math.max(1, parseInt(req.query.page) || 1);
-        const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
-        const skip = (page - 1) * limit;
+        const { page, limit, skip } = parsePagination(req.query);
 
         const [data, total] = await Promise.all([
             Form.find({ isOpen: true }).sort({ createdAt: -1 }).skip(skip).limit(limit),
@@ -61,9 +60,7 @@ export async function getFormById(req, res) {
 
 export async function getMyForms(req, res) {
     try {
-        const page = Math.max(1, parseInt(req.query.page) || 1);
-        const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
-        const skip = (page - 1) * limit;
+        const { page, limit, skip } = parsePagination(req.query);
 
         const [data, total] = await Promise.all([
             Form.find({ owner: req.user._id }).sort({ createdAt: -1 }).skip(skip).limit(limit),
@@ -136,7 +133,7 @@ export async function changeStatus(req, res) {
         const updatedForm = await Form.findByIdAndUpdate(
             formId,
             { $set: { isOpen: !form.isOpen } },
-            { new: true }
+            { returnDocument: 'after' }
         );
         res.status(200).json(updatedForm);
     } catch (error) {

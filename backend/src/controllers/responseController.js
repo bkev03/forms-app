@@ -1,6 +1,7 @@
 import Response from "../models/Response.js";
 import Form from "../models/Form.js";
 import { handleError } from "../utils/handleError.js";
+import { parsePagination } from "../utils/pagination.js";
 import { validateAnswers } from "../utils/validateAnswers.js";
 import { responsesSubmittedTotal, responseRejectionsTotal } from "../config/metrics.js";
 
@@ -53,9 +54,7 @@ export async function submitResponse(req, res) {
 
 export async function getMyResponses(req, res) {
     try {
-        const page = Math.max(1, parseInt(req.query.page) || 1);
-        const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
-        const skip = (page - 1) * limit;
+        const { page, limit, skip } = parsePagination(req.query);
 
         const [data, total] = await Promise.all([
             Response.find({ userId: req.user._id })
@@ -102,9 +101,7 @@ export async function getResponseDetails(req, res) {
 export async function getFormResponses(req, res) {
     try {
         const formId = req.params.formId;
-        const page = Math.max(1, parseInt(req.query.page) || 1);
-        const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
-        const skip = (page - 1) * limit;
+        const { page, limit, skip } = parsePagination(req.query);
 
         const form = await Form.findById(formId);
         if (!form) {
