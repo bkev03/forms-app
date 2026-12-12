@@ -7,6 +7,7 @@
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
     "seed": "node src/seed.js",
+    "seed:load": "node src/seedLoad.js",
     "worker": "node src/worker.js",
     "worker:dev": "nodemon src/worker.js"
   },

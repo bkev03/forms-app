@@ -50,6 +50,15 @@ SEED_PASSWORD='<choose-a-strong-password>' npm run seed
 
 The usernames are `alice_editor`, `bob_editor`, `carol_editor` (editors) and `dave_filler`, `eve_filler`, `frank_filler` (fillers); the e-mail addresses are `<name>@example.com`.
 
+#### Optional: large data set
+
+After the demo data, `npm run seed:load` adds a draft "Load Test Survey" (owner `alice_editor`) with 20000 responses, for the export and load tests. Set `LOAD_RESPONSES` (max. 50000) to change the size. Running it again only adds what is missing. The generated accounts have a random, discarded password, and the script refuses to run when `NODE_ENV=production`.
+
+```bash
+cd backend
+npm run seed:load
+```
+
 ### 3. Frontend
 
 ```bash
