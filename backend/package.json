@@ -10,7 +10,8 @@
     "seed": "node src/seed.js",
     "seed:load": "node src/seedLoad.js",
     "test": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" \"test/**/*.test.js\"",
-    "test:unit": "node --test \"test/unit/*.test.js\"",
+    "test:ci": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"test/**/*.test.js\"",
+    "test:unit":"node --test \"test/unit/*.test.js\"",
     "worker": "node src/worker.js",
     "worker:dev": "nodemon src/worker.js"
   },
