@@ -33,7 +33,7 @@ Create `backend/.env` (see `backend/.env.example`):
 ```env
 PORT=<port>
 MONGODB_URL=<mongodb_connection_string>
-JWT_SECRET=<jwt_secret>
+JWT_SECRET=<jwt_secret>             # at least 32 characters
 CORS_ORIGIN=<frontend_url>
 SEED_PASSWORD=<demo_user_password>   # only needed for the optional seed script
 ```
@@ -122,3 +122,13 @@ Both roles are self-selectable at signup. An editor only has elevated rights ove
 | GET | /api/responses/form/:formId | editor | List all responses to own form (paginated) |
 
 Paginated endpoints accept `?page=1&limit=20` query parameters (max limit: 100).
+
+### Operational endpoints
+
+| Method | Path | Notes |
+|--------|------|-------|
+| GET | /healthz | Liveness: the process is up (does not check the database) |
+| GET | /readyz | Readiness: `200` only when MongoDB answers a ping, otherwise `503` |
+| GET | /api/version | Returns `{ version, gitSha }` from `APP_VERSION` / `GIT_SHA` |
+
+On `SIGTERM` / `SIGINT` the backend stops accepting connections, finishes in-flight requests and closes the database connection.

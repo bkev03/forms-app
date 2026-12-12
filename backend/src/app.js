@@ -3,6 +3,7 @@ import cors from "cors";
 import formRoutes from "./routes/formRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import responseRoutes from "./routes/responseRoutes.js";
+import healthRoutes from "./routes/healthRoutes.js";
 import { apiNotFound, errorHandler } from "./middleware/errorHandlers.js";
 
 // Builds the Express application without starting a server or touching the
@@ -17,6 +18,7 @@ export function createApp() {
         res.status(200).send("App is running!");
     });
 
+    app.use(healthRoutes);
     app.use("/api/forms", formRoutes);
     app.use("/api/users", userRoutes);
     app.use("/api/responses", responseRoutes);
