@@ -86,6 +86,17 @@ npm run dev
 
 The Vite dev server starts on the URL shown in the terminal output. Open it in your browser.
 
+## Background worker
+
+CSV exports are produced by a separate process. Without it, export requests stay `pending`.
+
+```bash
+cd backend
+npm run worker
+```
+
+It serves `/healthz`, `/readyz` and `/metrics` on `WORKER_PORT` (default `9100`). Optional settings: `WORKER_POLL_MS` (default 2000), `WORKER_LEASE_MS` (default 30000) and `WORKER_SIMULATED_DELAY_MS` (default 0; pause per 500 rows, for demonstrating progress). The design is described in [ADR-0002](docs/adr/0002-background-worker.md).
+
 ## Building for Production
 
 ```bash
@@ -118,6 +129,9 @@ Both roles are self-selectable at signup. An editor only has elevated rights ove
 | DELETE | /api/forms/:id | editor | Delete own form (cascades to responses) |
 | PATCH | /api/forms/:id/status | editor | Toggle `isOpen` |
 | GET | /api/forms/:id/stats | editor | Statistics of own form: totals, last 30 days (UTC), per question rates, option counts, latest text answers |
+| POST | /api/forms/:id/exports | editor | Request a CSV export of own form's responses (`202` + `jobId`; `409` if one is already in progress) |
+| GET | /api/exports/:jobId | editor | State and progress of own export |
+| GET | /api/exports/:jobId/download | editor | Download the finished CSV |
 | GET | /api/forms/my-forms | editor | List own forms (paginated) |
 | POST | /api/responses/ | required | Submit a response (one per user per form) |
 | GET | /api/responses/my-responses | required | List own submissions (paginated) |

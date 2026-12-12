@@ -6,6 +6,7 @@ import formRoutes from "./routes/formRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import responseRoutes from "./routes/responseRoutes.js";
 import healthRoutes from "./routes/healthRoutes.js";
+import exportRoutes from "./routes/exportRoutes.js";
 import { apiNotFound, errorHandler } from "./middleware/errorHandlers.js";
 
 // Remembers where a router is mounted; Express forgets it when an error leaves
@@ -35,6 +36,7 @@ export function createApp() {
     mount(app, "/api/forms", formRoutes);
     mount(app, "/api/users", userRoutes);
     mount(app, "/api/responses", responseRoutes);
+    mount(app, "/api/exports", exportRoutes);
 
     app.use("/api", apiNotFound);
     app.use(errorHandler);

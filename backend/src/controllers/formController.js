@@ -1,5 +1,6 @@
 import Form from "../models/Form.js";
 import Response from "../models/Response.js";
+import Job from "../models/Job.js";
 import { handleError } from "../utils/handleError.js";
 import { formsCreatedTotal, formStatsDuration } from "../config/metrics.js";
 import { getStatsForForm } from "../services/statsService.js";
@@ -114,6 +115,7 @@ export async function deleteForm(req, res) {
 
         await Form.findByIdAndDelete(formId);
         await Response.deleteMany({ formId });
+        await Job.deleteMany({ formId });
         res.status(200).json({ message: "Form deleted successfully." });
     } catch (error) {
         return handleError(error, res, "deleteForm controller");
