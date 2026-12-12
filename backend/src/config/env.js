@@ -35,3 +35,34 @@ export function loadConfig(env = process.env) {
 
     return { port, mongoUrl: env.MONGODB_URL };
 }
+
+// The worker needs no JWT secret: it gets only what it uses.
+export function loadWorkerConfig(env = process.env) {
+    const problems = [];
+
+    if (!env.MONGODB_URL) {
+        problems.push("MONGODB_URL is required.");
+    }
+    if (env.LOG_LEVEL && !LOG_LEVELS.includes(env.LOG_LEVEL)) {
+        problems.push(`LOG_LEVEL must be one of: ${LOG_LEVELS.join(", ")}.`);
+    }
+
+    const number = (name, fallback, min) => {
+        const value = env[name] ? Number(env[name]) : fallback;
+        if (!Number.isInteger(value) || value < min) {
+            problems.push(`${name} must be an integer of at least ${min}.`);
+        }
+        return value;
+    };
+    const config = {
+        port: number("WORKER_PORT", 9100, 1),
+        pollMs: number("WORKER_POLL_MS", 2000, 100),
+        leaseMs: number("WORKER_LEASE_MS", 30000, 1000),
+        delayMs: number("WORKER_SIMULATED_DELAY_MS", 0, 0)
+    };
+
+    if (problems.length > 0) {
+        throw new Error(`Invalid configuration:\n  - ${problems.join("\n  - ")}`);
+    }
+    return config;
+}
