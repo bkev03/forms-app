@@ -60,7 +60,8 @@ npm install
 Create `frontend/.env` (see `frontend/.env.example`):
 
 ```env
-VITE_API_URL=<backend_url>
+VITE_API_URL=                       # optional: leave empty to use the same origin
+VITE_PROXY_TARGET=<backend_url>     # optional: where the dev server forwards /api (default: http://localhost:5001)
 ```
 
 ## Running Locally

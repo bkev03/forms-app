@@ -1,4 +1,6 @@
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+// Empty by default: requests go to the same origin and the server in front of the
+// app (Vite dev proxy locally, nginx in containers) forwards /api to the backend.
+const API_URL = import.meta.env.VITE_API_URL ?? '';
 
 async function apiRequest(path, options = {}) {
     const token = localStorage.getItem('token');

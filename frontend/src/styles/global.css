@@ -470,3 +470,10 @@ legend {
     letter-spacing: 0.04em;
     font-weight: 600;
 }
+
+.footer {
+    text-align: center;
+    font-size: 0.8rem;
+    color: #777;
+    padding: 1rem;
+}

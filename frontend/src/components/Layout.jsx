@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import VersionFooter from './VersionFooter.jsx';
 
 export default function Layout() {
     const { user, logout } = useAuth();
@@ -39,6 +40,7 @@ export default function Layout() {
             <main className="main">
                 <Outlet />
             </main>
+            <VersionFooter />
         </div>
     );
 }
