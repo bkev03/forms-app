@@ -42,6 +42,12 @@ export const authLoginsTotal = new client.Counter({
     labelNames: ["result"]
 });
 
+export const formStatsDuration = new client.Histogram({
+    name: "form_stats_duration_seconds",
+    help: "Time spent computing form statistics, in seconds.",
+    buckets: [0.01, 0.025, 0.05, 0.1, 0.2, 0.3, 0.5, 1, 2.5, 5]
+});
+
 // Start every known series at zero, so rates are correct from the first event.
 for (const reason of ["form_not_found", "form_closed", "duplicate", "missing_required", "invalid_answer"]) {
     responseRejectionsTotal.inc({ reason }, 0);

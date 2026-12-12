@@ -117,6 +117,7 @@ Both roles are self-selectable at signup. An editor only has elevated rights ove
 | PUT | /api/forms/:id | editor | Update own form |
 | DELETE | /api/forms/:id | editor | Delete own form (cascades to responses) |
 | PATCH | /api/forms/:id/status | editor | Toggle `isOpen` |
+| GET | /api/forms/:id/stats | editor | Statistics of own form: totals, last 30 days (UTC), per question rates, option counts, latest text answers |
 | GET | /api/forms/my-forms | editor | List own forms (paginated) |
 | POST | /api/responses/ | required | Submit a response (one per user per form) |
 | GET | /api/responses/my-responses | required | List own submissions (paginated) |

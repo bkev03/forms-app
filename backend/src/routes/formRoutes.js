@@ -1,5 +1,5 @@
 import express from "express";
-import { createForm, getAllOpenForms, getMyForms, getFormById, updateForm, deleteForm, changeStatus } from "../controllers/formController.js";
+import { createForm, getAllOpenForms, getMyForms, getFormById, updateForm, deleteForm, changeStatus, getFormStats } from "../controllers/formController.js";
 import { requireAuth } from "../middleware/requireAuth.js";
 import { requireRole } from "../middleware/requireRole.js";
 import { optionalAuth } from "../middleware/optionalAuth.js";
@@ -10,6 +10,7 @@ router.get("/", getAllOpenForms);
 router.post("/", requireAuth, requireRole('editor'), createForm);
 router.get("/my-forms", requireAuth, requireRole('editor'), getMyForms);
 router.get("/:id", optionalAuth, getFormById);
+router.get("/:id/stats", requireAuth, requireRole('editor'), getFormStats);
 router.put("/:id", requireAuth, requireRole('editor'), updateForm);
 router.delete("/:id", requireAuth, requireRole('editor'), deleteForm);
 router.patch("/:id/status", requireAuth, requireRole('editor'), changeStatus);

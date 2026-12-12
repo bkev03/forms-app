@@ -1,7 +1,8 @@
 import Form from "../models/Form.js";
 import Response from "../models/Response.js";
 import { handleError } from "../utils/handleError.js";
-import { formsCreatedTotal } from "../config/metrics.js";
+import { formsCreatedTotal, formStatsDuration } from "../config/metrics.js";
+import { getStatsForForm } from "../services/statsService.js";
 
 export async function createForm(req, res) {
     try {
@@ -138,5 +139,25 @@ export async function changeStatus(req, res) {
         res.status(200).json(updatedForm);
     } catch (error) {
         return handleError(error, res, "changeStatus controller");
+    }
+}
+
+export async function getFormStats(req, res) {
+    try {
+        const form = await Form.findById(req.params.id);
+        if (!form) {
+            return res.status(404).json({ error: "Form not found." });
+        }
+        if (form.owner.toString() !== req.user._id.toString()) {
+            return res.status(403).json({ error: "You do not own this form." });
+        }
+
+        const stopTimer = formStatsDuration.startTimer();
+        const stats = await getStatsForForm(form);
+        stopTimer();
+
+        res.status(200).json(stats);
+    } catch (error) {
+        return handleError(error, res, "getFormStats controller");
     }
 }
