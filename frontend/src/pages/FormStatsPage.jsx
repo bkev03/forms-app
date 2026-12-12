@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api/client.js';
+import ExportPanel from '../components/ExportPanel.jsx';
 
 const percent = (share) => `${Math.round(share * 100)}%`;
 
@@ -54,6 +55,7 @@ export default function FormStatsPage() {
                 <p>No responses yet, so there is nothing to chart.</p>
             ) : (
                 <>
+                    <ExportPanel formId={id} />
                     <DailyChart daily={stats.daily} />
                     {stats.questions.map((question) => (
                         <QuestionStats key={question.questionId} question={question} />

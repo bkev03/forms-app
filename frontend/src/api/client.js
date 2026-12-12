@@ -2,7 +2,7 @@
 // app (Vite dev proxy locally, nginx in containers) forwards /api to the backend.
 const API_URL = import.meta.env.VITE_API_URL ?? '';
 
-async function apiRequest(path, options = {}) {
+async function apiRequest(path, { asBlob = false, ...options } = {}) {
     const token = localStorage.getItem('token');
     const headers = {
         'Content-Type': 'application/json',
@@ -18,6 +18,11 @@ async function apiRequest(path, options = {}) {
     }
 
     const response = await fetch(`${API_URL}${path}`, init);
+
+    // File downloads need the token too, so they cannot be plain links.
+    if (asBlob && response.ok) {
+        return response.blob();
+    }
 
     let data = null;
     const contentType = response.headers.get('content-type') || '';
@@ -37,6 +42,7 @@ async function apiRequest(path, options = {}) {
         const message = (data && (data.error || data.message)) || response.statusText;
         const error = new Error(message);
         error.status = response.status;
+        error.data = data;
         throw error;
     }
 
@@ -45,6 +51,7 @@ async function apiRequest(path, options = {}) {
 
 export const api = {
     get: (path) => apiRequest(path),
+    download: (path) => apiRequest(path, { asBlob: true }),
     post: (path, body) => apiRequest(path, { method: 'POST', body }),
     put: (path, body) => apiRequest(path, { method: 'PUT', body }),
     patch: (path, body) => apiRequest(path, { method: 'PATCH', body }),

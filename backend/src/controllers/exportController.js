@@ -1,5 +1,5 @@
 import Form from "../models/Form.js";
-import Job from "../models/Job.js";
+import Job, { ACTIVE_STATUSES } from "../models/Job.js";
 import { enqueue } from "../services/jobService.js";
 import { handleError } from "../utils/handleError.js";
 
@@ -26,8 +26,9 @@ function findOwnJob(req, projection) {
 }
 
 export async function createExport(req, res) {
+    let form;
     try {
-        const form = await Form.findById(req.params.id);
+        form = await Form.findById(req.params.id);
         if (!form) {
             return res.status(404).json({ error: "Form not found." });
         }
@@ -39,7 +40,12 @@ export async function createExport(req, res) {
         res.status(202).location(`/api/exports/${job._id}`).json(toExport(job));
     } catch (error) {
         if (error.code === 11000) {
-            return res.status(409).json({ error: "An export of this form is already in progress." });
+            // Return the running job, so the client can follow it.
+            const active = await Job.findOne({ formId: form._id, type: EXPORT_TYPE, status: { $in: ACTIVE_STATUSES } }).select("_id");
+            return res.status(409).json({
+                error: "An export of this form is already in progress.",
+                jobId: active ? String(active._id) : undefined
+            });
         }
         return handleError(error, res, "createExport controller");
     }
