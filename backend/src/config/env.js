@@ -1,3 +1,5 @@
+import { LOG_LEVELS } from "./logger.js";
+
 const MIN_JWT_SECRET_LENGTH = 32;
 const DEFAULT_PORT = 5001;
 
@@ -21,6 +23,10 @@ export function loadConfig(env = process.env) {
     const port = env.PORT ? Number(env.PORT) : DEFAULT_PORT;
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
         problems.push("PORT must be an integer between 1 and 65535.");
+    }
+
+    if (env.LOG_LEVEL && !LOG_LEVELS.includes(env.LOG_LEVEL)) {
+        problems.push(`LOG_LEVEL must be one of: ${LOG_LEVELS.join(", ")}.`);
     }
 
     if (problems.length > 0) {

@@ -1,10 +1,10 @@
-import dotenv from "dotenv";
+// Must stay first: the logger reads LOG_LEVEL while being imported.
+import "dotenv/config";
 import mongoose from "mongoose";
 import { createApp } from "./app.js";
 import { loadConfig } from "./config/env.js";
 import { connectToDB } from "./config/dbConnect.js";
-
-dotenv.config();
+import { logger } from "./config/logger.js";
 
 const SHUTDOWN_TIMEOUT_MS = 10000;
 
@@ -12,7 +12,7 @@ let config;
 try {
     config = loadConfig();
 } catch (error) {
-    console.error(error.message);
+    logger.fatal(error.message);
     process.exit(1);
 }
 
@@ -22,14 +22,14 @@ const app = createApp();
 // database connection is up.
 const server = app.listen(config.port, (error) => {
     if (error) {
-        console.error("Server failed to start:\n", error);
+        logger.fatal({ err: error }, "Server failed to start.");
         process.exit(1);
     }
-    console.log(`Server started on PORT: ${config.port}`);
+    logger.info({ port: config.port }, "Server started.");
 });
 
 connectToDB().catch((error) => {
-    console.error("Could not connect to MongoDB, giving up:\n", error);
+    logger.fatal({ err: error }, "Could not connect to MongoDB, giving up.");
     process.exit(1);
 });
 
@@ -40,20 +40,20 @@ function shutdown(signal) {
         return;
     }
     app.locals.shuttingDown = true;
-    console.log(`${signal} received, shutting down.`);
+    logger.info({ signal }, "Shutting down.");
 
     setTimeout(() => {
-        console.error("Shutdown timed out, exiting.");
+        logger.error("Shutdown timed out, exiting.");
         process.exit(1);
     }, SHUTDOWN_TIMEOUT_MS).unref();
 
     server.close(async () => {
         try {
             await mongoose.disconnect();
-            console.log("Shutdown complete.");
+            logger.info("Shutdown complete.");
             process.exit(0);
         } catch (error) {
-            console.error("Error during shutdown:\n", error);
+            logger.error({ err: error }, "Error during shutdown.");
             process.exit(1);
         }
     });

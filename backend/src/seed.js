@@ -1,12 +1,10 @@
+import "dotenv/config";
 import mongoose from "mongoose";
-import dotenv from "dotenv";
 import validator from "validator";
 import { connectToDB } from "./config/dbConnect.js";
 import User from "./models/User.js";
 import Form from "./models/Form.js";
 import Response from "./models/Response.js";
-
-dotenv.config();
 
 // Usernames and e-mails are fixed; the shared password comes from SEED_PASSWORD.
 const SAMPLE_USERS = [

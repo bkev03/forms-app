@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import { requestLogger } from "./middleware/requestLogger.js";
 import formRoutes from "./routes/formRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import responseRoutes from "./routes/responseRoutes.js";
@@ -11,6 +12,7 @@ import { apiNotFound, errorHandler } from "./middleware/errorHandlers.js";
 export function createApp() {
     const app = express();
 
+    app.use(requestLogger);
     app.use(cors({ origin: process.env.CORS_ORIGIN || "*" }));
     app.use(express.json());
 

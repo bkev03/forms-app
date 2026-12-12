@@ -35,6 +35,7 @@ PORT=<port>
 MONGODB_URL=<mongodb_connection_string>
 JWT_SECRET=<jwt_secret>             # at least 32 characters
 CORS_ORIGIN=<frontend_url>
+LOG_LEVEL=info                      # optional: fatal, error, warn, info, debug, trace, silent
 SEED_PASSWORD=<demo_user_password>   # only needed for the optional seed script
 ```
 
@@ -132,3 +133,5 @@ Paginated endpoints accept `?page=1&limit=20` query parameters (max limit: 100).
 | GET | /api/version | Returns `{ version, gitSha }` from `APP_VERSION` / `GIT_SHA` |
 
 On `SIGTERM` / `SIGINT` the backend stops accepting connections, finishes in-flight requests and closes the database connection.
+
+The backend writes structured JSON logs to stdout, one line per request (health probes excluded). Each request gets an id, returned in the `X-Request-Id` response header; a short `X-Request-Id` sent by the caller is reused. Headers, request bodies and client addresses are not logged.

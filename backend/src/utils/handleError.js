@@ -6,6 +6,6 @@ export function handleError(error, res, label) {
         const messages = Object.values(error.errors).map(e => e.message);
         return res.status(400).json({ error: messages.join('; ') });
     }
-    console.error(`Error in ${label}:\n`, error);
+    res.log.error({ err: error, handler: label }, "Request handler failed.");
     return res.status(500).json({ error: "Internal server error." });
 }

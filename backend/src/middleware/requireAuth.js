@@ -21,7 +21,7 @@ export const requireAuth = async (req, res, next) => {
     } catch (error) {
         const isJwtError = ["JsonWebTokenError", "TokenExpiredError", "NotBeforeError"].includes(error.name);
         if (!isJwtError) {
-            console.error("Unexpected error in requireAuth middleware:\n", error);
+            req.log.error({ err: error }, "Unexpected error in requireAuth.");
         }
         return res.status(401).json({ error: "Request not authorized." });
     }

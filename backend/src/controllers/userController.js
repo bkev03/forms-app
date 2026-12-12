@@ -14,7 +14,7 @@ export async function loginUser(req, res) {
 
         res.status(200).json({ _id: user._id, email, role: user.role, token, message: "Successful login." });
     } catch (error) {
-        console.error("Error in loginUser controller:\n", error);
+        req.log.warn({ reason: error.message }, "Login failed.");
         res.status(400).json({ error: error.message });
     }
 }
@@ -28,7 +28,8 @@ export async function signupUser(req, res) {
 
         res.status(201).json({ _id: newUser._id, email, role: newUser.role, token, message: "Successful signup." });
     } catch (error) {
-        console.error("Error in signupUser controller:\n", error);
+        // Duplicate-key messages contain the submitted value, so do not log them.
+        req.log.warn({ reason: error.code === 11000 ? "duplicate key" : error.message }, "Signup failed.");
         res.status(400).json({ error: error.message });
     }
 }

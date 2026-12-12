@@ -15,6 +15,6 @@ export function errorHandler(err, req, res, next) {
     if (err.type === "entity.too.large") {
         return res.status(413).json({ error: "Request body too large." });
     }
-    console.error("Unhandled error:\n", err);
+    req.log.error({ err }, "Unhandled error.");
     return res.status(500).json({ error: "Internal server error." });
 }
