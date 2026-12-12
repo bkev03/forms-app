@@ -7,6 +7,30 @@ Full-stack survey editor and filler web application built with the MERN stack.
 - **Backend:** Node.js, Express 5, Mongoose, MongoDB
 - **Frontend:** React 18, Vite 5, React Router v6
 
+## Quick start with Docker
+
+Needs Linux or WSL with Docker Engine (including Compose), `make`, `curl`, `jq` and `openssl`. `scripts/bootstrap-host.sh` installs the missing tools on Ubuntu (Docker itself has to be present).
+
+```bash
+make env up seed smoke
+```
+
+The application is then available on <http://localhost:8080>.
+
+| Command | What it does |
+|---|---|
+| `make env` | creates `.env` with random secrets (an existing file is kept) |
+| `make up` | builds and starts frontend, backend, worker and MongoDB, waits until healthy |
+| `make seed` / `make seed-load` | demo data / large data set |
+| `make smoke` | plays the main user flows against the running stack |
+| `make logs` / `make ps` | logs / state of the services |
+| `make down` / `make clean` | stops the stack / also deletes the database |
+| `make install lint test` | works on the source code; tests use a temporary MongoDB container |
+
+The demo users (see below) share the password `SEED_PASSWORD` from `.env`. The design is described in [ADR-0003](docs/adr/0003-containerization.md).
+
+The rest of this document describes running the services without Docker.
+
 ## Prerequisites
 
 - [Node.js](https://nodejs.org/) v20.19+
