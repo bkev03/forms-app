@@ -106,6 +106,20 @@ npm run worker
 
 It serves `/healthz`, `/readyz` and `/metrics` on `WORKER_PORT` (default `9100`). Optional settings: `WORKER_POLL_MS` (default 2000), `WORKER_LEASE_MS` (default 30000) and `WORKER_SIMULATED_DELAY_MS` (default 0; pause per 500 rows, for demonstrating progress). The design is described in [ADR-0002](docs/adr/0002-background-worker.md).
 
+## Tests and linting
+
+The integration tests run the application against a real MongoDB. Every test file creates its own database with a random name and drops it afterwards, so existing data is not touched.
+
+```bash
+docker run -d --name quickforms-test-mongo -p 127.0.0.1:27017:27017 mongo:8
+cd backend
+npm test              # unit, integration and user-flow tests with a coverage report
+npm run test:unit     # unit tests only, no database needed
+npm run lint          # also available in frontend/
+```
+
+Set `TEST_MONGODB_URL` if MongoDB is not on `mongodb://127.0.0.1:27017`.
+
 ## Building for Production
 
 ```bash
