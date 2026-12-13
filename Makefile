@@ -10,7 +10,7 @@ help:
 	@echo "seed       demo data (users, forms, responses)"
 	@echo "seed-load  large data set for export and load tests"
 	@echo "smoke      verify the main user flows on the running stack"
-	@echo "scan       SBOM, secret and vulnerability gate for the images (reports/)"
+	@echo "scan       SBOM and security scan of the images and the repository (reports/)"
 	@echo "logs | ps | down | clean (also deletes the database)"
 	@echo "install | lint | test   work on the source code (needs Node.js)"
 
@@ -56,3 +56,4 @@ scan: env
 	docker compose build --pull
 	bash scripts/scan-image.sh quickforms-backend:$(APP_VERSION)
 	bash scripts/scan-image.sh quickforms-frontend:$(APP_VERSION)
+	bash scripts/scan-repo.sh
