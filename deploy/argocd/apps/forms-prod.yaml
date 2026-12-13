@@ -1,0 +1,30 @@
+# Production follows the main branch: a new version arrives only through a merged
+# pull request. Rolling back is a git revert.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: forms-prod
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/bkev03/forms-app.git
+    targetRevision: main
+    path: deploy/helm/forms-app
+    helm:
+      releaseName: quickforms
+      valueFiles:
+        - ../../environments/prod/values.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: forms-prod
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 3
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 1m

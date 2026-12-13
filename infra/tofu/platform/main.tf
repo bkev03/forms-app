@@ -1,9 +1,14 @@
 # Layer 2: one namespace per environment with its own generated secrets. The
 # values exist only in the cluster and in the local, git-ignored state file.
+# Argo CD, which deploys into these namespaces, is in argocd.tf.
 terraform {
   required_version = ">= 1.9"
 
   required_providers {
+    helm = {
+      source  = "hashicorp/helm"
+      version = "~> 3.0"
+    }
     kubernetes = {
       source  = "hashicorp/kubernetes"
       version = "~> 3.6"
@@ -18,6 +23,13 @@ terraform {
 provider "kubernetes" {
   config_path    = pathexpand(var.kubeconfig_path)
   config_context = var.kube_context
+}
+
+provider "helm" {
+  kubernetes = {
+    config_path    = pathexpand(var.kubeconfig_path)
+    config_context = var.kube_context
+  }
 }
 
 locals {
