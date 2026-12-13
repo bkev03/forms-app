@@ -11,3 +11,6 @@ frontend:
 
 seed:
   enabled: true
+
+monitoring:
+  enabled: true
