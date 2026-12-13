@@ -54,7 +54,7 @@ bash scripts/bootstrap-host.sh      # asks for the sudo password
 make env up seed smoke
 ```
 
-The application is then available on <http://localhost:8080>. The demo users share the password `SEED_PASSWORD` from `.env`. The usernames are `alice_editor`, `bob_editor`, `carol_editor` (editors) and `dave_filler`, `eve_filler`, `frank_filler` (fillers); the e-mail addresses are `<name>@example.com`.
+The application is then available on <http://localhost:8080>. The demo users share the password `SEED_PASSWORD` from `.env` and sign in with their e-mail address: `alice@example.com`, `bob@example.com`, `carol@example.com` (editors), `dave@example.com`, `eve@example.com`, `frank@example.com` (fillers).
 
 | Command | What it does |
 |---|---|

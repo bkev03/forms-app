@@ -85,6 +85,8 @@ Az infrastruktúra rétegei ([ADR-0005](adr/0005-iac-layers.md), [ADR-0006](adr/
 
 A teljes klaszter (két környezet, Argo CD, monitoring) nyugalmi állapotban mérve kb. 3,7 GiB memóriát használt.
 
+A környezet meglévő klaszter és OpenTofu state nélkül, kézi beavatkozás nélkül felépült: a `make cluster` 5 és fél percig tartott, és az indításától számított kb. 8 percen belül mindhárom Argo CD alkalmazás `Synced`/`Healthy` volt.
+
 Kubernetes nélkül ugyanez a négy szolgáltatás Docker Compose-zal is elindítható ([ADR-0003](adr/0003-containerization.md)).
 
 ## Kiadás útja
@@ -180,7 +182,6 @@ Célértékek, error budget és riasztások: [slo.md](slo.md). Döntés: [ADR-00
 - Nincs TLS és külső riasztási csatorna.
 - A generált titkok a helyi OpenTofu state fájlban olvashatóak.
 - A Prometheus adatai és a naplók nem tartósak.
-- A felület nincs mobil kijelzőre optimalizálva.
 
 ## Döntési jegyzőkönyvek (ADR)
 
