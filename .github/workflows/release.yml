@@ -1,0 +1,72 @@
+name: release
+
+# A vX.Y.Z tag publishes versioned images, creates the GitHub release with their
+# SBOMs and proposes the new version for production in a pull request.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # Same build and security gate as on develop.
+  images:
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/images.yml
+    with:
+      publish: true
+
+  release:
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: sbom-and-scan-*
+          path: dist
+          merge-multiple: true
+      - name: Create the GitHub release with generated notes and the SBOMs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes dist/*.cdx.json
+
+  # Production is not changed here. Merging this pull request into develop, and
+  # then develop into main, is the approval; Argo CD deploys what main says.
+  promote:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+      - name: Open the promotion pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="promote/$GITHUB_REF_NAME"
+          git switch -c "$branch"
+          bash scripts/set-image-tag.sh prod "$GITHUB_REF_NAME"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore(deploy): promote $GITHUB_REF_NAME to prod"
+          git push origin "$branch"
+          gh pr create --base develop --head "$branch" \
+            --title "chore(deploy): promote $GITHUB_REF_NAME to prod" \
+            --body "Sets the production image tag to \`$GITHUB_REF_NAME\`. After merging, open the develop → main pull request; Argo CD deploys production from main."
