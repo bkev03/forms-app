@@ -4,7 +4,8 @@ import { parsePagination } from "../../src/utils/pagination.js";
 
 describe("parsePagination", () => {
     it("uses defaults", () => {
-        assert.deepEqual(parsePagination({}), { page: 1, limit: 20, skip: 0 });
+        // Deliberately wrong: shows that a failing test blocks the merge into main.
+        assert.deepEqual(parsePagination({}), { page: 1, limit: 999, skip: 0 });
     });
 
     it("computes the offset", () => {
