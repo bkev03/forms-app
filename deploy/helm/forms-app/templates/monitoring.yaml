@@ -98,6 +98,14 @@ spec:
           labels: { severity: critical }
           annotations:
             summary: "{{ $ns }}: no backend pod is ready"
+        # Points at the cause, sooner than the symptom above (see the postmortem
+        # of 2026-12-13).
+        - alert: MongoDBUnavailable
+          expr: kube_statefulset_status_replicas_ready{namespace="{{ $ns }}",statefulset="mongodb"} < 1
+          for: 30s
+          labels: { severity: critical }
+          annotations:
+            summary: "{{ $ns }}: the database is not ready"
         # A stopped worker reports nothing, so the queue alert alone is not enough.
         - alert: WorkerUnavailable
           expr: kube_deployment_status_replicas_available{namespace="{{ $ns }}",deployment="worker"} < 1

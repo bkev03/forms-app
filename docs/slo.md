@@ -67,6 +67,7 @@ A szabályok a chartban vannak ([monitoring.yaml](../deploy/helm/forms-app/templ
 | `ApiErrorBudgetSlowBurn` | 6-szoros égés (30 perc **és** 6 óra) | warning |
 | `ApiLatencyBudgetFastBurn` | a lassú kérések aránya a keret 14,4-szerese (5 perc és 1 óra) | warning |
 | `BackendUnavailable` | 1 percig egyetlen backend pod sem kész | critical |
+| `MongoDBUnavailable` | az adatbázis 30 másodpercig nem kész | critical |
 | `WorkerUnavailable` | 2 percig egyetlen worker sem kész | warning |
 | `ExportQueueStuck` | egy job 5 percnél régebben várakozik | warning |
 
