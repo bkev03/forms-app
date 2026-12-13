@@ -1,0 +1,51 @@
+{{- if .Values.seed.enabled }}
+# Runs after every install and upgrade (Argo CD: PostSync). The script does
+# nothing when the database already has data.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seed
+  labels:
+    app.kubernetes.io/name: seed
+    {{- include "forms.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 4
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: seed
+        {{- include "forms.labels" . | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      # Otherwise a Service named "worker" injects WORKER_PORT=tcp://... into the pods.
+      enableServiceLinks: false
+      securityContext:
+        {{- include "forms.podSecurity" 1000 | nindent 8 }}
+      containers:
+        - name: seed
+          image: {{ include "forms.backendImage" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["node", "src/seed.js"]
+          securityContext:
+            {{- include "forms.containerSecurity" . | nindent 12 }}
+          env:
+            # The script refuses to create demo accounts in production.
+            - name: NODE_ENV
+              value: development
+            {{- include "forms.secretEnv" (dict "name" "MONGODB_URL" "secret" .Values.secrets.app) | nindent 12 }}
+            {{- include "forms.secretEnv" (dict "name" "SEED_PASSWORD" "secret" .Values.secrets.seed) | nindent 12 }}
+          resources:
+            requests: { cpu: 25m, memory: 96Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+{{- end }}

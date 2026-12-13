@@ -1,0 +1,22 @@
+# Production: changes only on purpose, no demo data. http://localhost:8082
+image:
+  tag: sha-81e1164
+
+config:
+  logLevel: info
+  corsOrigin: http://localhost:8082
+
+backend:
+  replicas: 2
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: "1", memory: 384Mi }
+
+worker:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: "1", memory: 384Mi }
+
+frontend:
+  replicas: 2
+  nodePort: 30082

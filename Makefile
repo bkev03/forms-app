@@ -2,7 +2,7 @@
 export APP_VERSION ?= dev
 export GIT_SHA ?= $(shell git rev-parse HEAD 2>/dev/null || echo unknown)
 
-.PHONY: help env up down clean logs ps seed seed-load install lint test smoke scan cluster cluster-down
+.PHONY: help env up down clean logs ps seed seed-load install lint test smoke scan cluster cluster-down deploy
 
 help:
 	@echo "env        create .env with random secrets (keeps an existing one)"
@@ -14,6 +14,7 @@ help:
 	@echo "logs | ps | down | clean (also deletes the database)"
 	@echo "install | lint | test   work on the source code (needs Node.js)"
 	@echo "cluster | cluster-down   local Kubernetes cluster with namespaces and secrets"
+	@echo "deploy [ENV=dev|prod]    install or upgrade the Helm release in the cluster"
 
 env:
 	bash scripts/gen-env.sh
@@ -71,3 +72,9 @@ cluster-down:
 	bash scripts/cluster-start.sh
 	cd infra/tofu/platform && tofu destroy -input=false -auto-approve
 	cd infra/tofu/cluster && tofu destroy -input=false -auto-approve
+
+ENV ?= dev
+HELM_RELEASE = quickforms deploy/helm/forms-app --kube-context kind-quickforms
+
+deploy:
+	helm upgrade --install $(HELM_RELEASE) -n forms-$(ENV) -f deploy/environments/$(ENV)/values.yaml --wait --timeout 5m
