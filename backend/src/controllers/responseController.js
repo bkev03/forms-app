@@ -1,6 +1,11 @@
 import Response from "../models/Response.js";
 import Form from "../models/Form.js";
 import { handleError } from "../utils/handleError.js";
+import { parsePagination } from "../utils/pagination.js";
+import { validateAnswers } from "../utils/validateAnswers.js";
+import { responsesSubmittedTotal, responseRejectionsTotal } from "../config/metrics.js";
+
+const DUPLICATE_RESPONSE_ERROR = "You have already submitted a response to this form.";
 
 export async function submitResponse(req, res) {
     try {
@@ -8,34 +13,24 @@ export async function submitResponse(req, res) {
 
         const form = await Form.findById(formId);
         if (!form) {
+            responseRejectionsTotal.inc({ reason: "form_not_found" });
             return res.status(404).json({ error: "Form not found." });
         }
         if (!form.isOpen) {
+            responseRejectionsTotal.inc({ reason: "form_closed" });
             return res.status(403).json({ error: "This form is no longer accepting responses." });
         }
 
         const existing = await Response.findOne({ formId, userId: req.user._id });
         if (existing) {
-            return res.status(409).json({ error: "You have already submitted a response to this form." });
+            responseRejectionsTotal.inc({ reason: "duplicate" });
+            return res.status(409).json({ error: DUPLICATE_RESPONSE_ERROR });
         }
 
-        const answerMap = new Map(
-            (answers || []).map(a => [a.questionId.toString(), a.value])
-        );
-        for (const question of form.questions) {
-            if (question.required) {
-                const value = answerMap.get(question._id.toString());
-                const isEmpty =
-                    value === undefined ||
-                    value === null ||
-                    value === '' ||
-                    (Array.isArray(value) && value.length === 0);
-                if (isEmpty) {
-                    return res.status(400).json({
-                        error: `Required question "${question.label}" is not answered.`
-                    });
-                }
-            }
+        const problem = validateAnswers(form, answers);
+        if (problem) {
+            responseRejectionsTotal.inc({ reason: problem.reason });
+            return res.status(400).json({ error: problem.error });
         }
 
         const newResponse = new Response({
@@ -44,17 +39,22 @@ export async function submitResponse(req, res) {
             answers
         });
         await newResponse.save();
+        responsesSubmittedTotal.inc();
         res.status(201).json(newResponse);
     } catch (error) {
+        // Two concurrent submissions can both pass the check above; the unique
+        // index stops the second one.
+        if (error.code === 11000) {
+            responseRejectionsTotal.inc({ reason: "duplicate" });
+            return res.status(409).json({ error: DUPLICATE_RESPONSE_ERROR });
+        }
         return handleError(error, res, "submitResponse controller");
     }
 }
 
 export async function getMyResponses(req, res) {
     try {
-        const page = Math.max(1, parseInt(req.query.page) || 1);
-        const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
-        const skip = (page - 1) * limit;
+        const { page, limit, skip } = parsePagination(req.query);
 
         const [data, total] = await Promise.all([
             Response.find({ userId: req.user._id })
@@ -101,9 +101,7 @@ export async function getResponseDetails(req, res) {
 export async function getFormResponses(req, res) {
     try {
         const formId = req.params.formId;
-        const page = Math.max(1, parseInt(req.query.page) || 1);
-        const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
-        const skip = (page - 1) * limit;
+        const { page, limit, skip } = parsePagination(req.query);
 
         const form = await Form.findById(formId);
         if (!form) {

@@ -15,7 +15,7 @@ export const optionalAuth = async (req, res, next) => {
         if (user) {
             req.user = user;
         }
-    } catch (error) {
+    } catch {
         // Invalid or expired token: continue without req.user
     }
     next();

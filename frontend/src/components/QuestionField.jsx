@@ -8,6 +8,7 @@ export default function QuestionField({ question, value, onChange, disabled }) {
                     <input
                         id={inputId}
                         type="text"
+                        maxLength={500}
                         value={value || ''}
                         onChange={(e) => onChange(e.target.value)}
                         required={question.required}
@@ -22,6 +23,7 @@ export default function QuestionField({ question, value, onChange, disabled }) {
                         onChange={(e) => onChange(e.target.value)}
                         required={question.required}
                         rows={4}
+                        maxLength={5000}
                         disabled={disabled}
                     />
                 );

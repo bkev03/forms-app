@@ -5,7 +5,15 @@
   "main": "src/server.js",
   "scripts": {
     "dev": "nodemon src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "lint": "eslint .",
+    "seed": "node src/seed.js",
+    "seed:load": "node src/seedLoad.js",
+    "test": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" \"test/**/*.test.js\"",
+    "test:ci": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"test/**/*.test.js\"",
+    "test:unit":"node --test \"test/unit/*.test.js\"",
+    "worker": "node src/worker.js",
+    "worker:dev": "nodemon src/worker.js"
   },
   "keywords": [],
   "author": "",
@@ -18,9 +26,15 @@
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.6.1",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "prom-client": "^15.1.3",
     "validator": "^13.15.35"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
     "nodemon": "^3.1.14"
   }
 }

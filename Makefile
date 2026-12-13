@@ -1,0 +1,52 @@
+# Run in Linux/WSL. `make env up seed smoke` gives a working, verified stack.
+export APP_VERSION ?= dev
+export GIT_SHA ?= $(shell git rev-parse HEAD 2>/dev/null || echo unknown)
+
+.PHONY: help env up down clean logs ps seed seed-load install lint test smoke
+
+help:
+	@echo "env        create .env with random secrets (keeps an existing one)"
+	@echo "up         build and start the stack, wait until it is healthy"
+	@echo "seed       demo data (users, forms, responses)"
+	@echo "seed-load  large data set for export and load tests"
+	@echo "smoke      verify the main user flows on the running stack"
+	@echo "logs | ps | down | clean (also deletes the database)"
+	@echo "install | lint | test   work on the source code (needs Node.js)"
+
+env:
+	bash scripts/gen-env.sh
+
+up: env
+	docker compose up -d --build --wait
+
+down:
+	docker compose --profile seed down
+
+clean:
+	docker compose --profile seed down --volumes
+
+logs:
+	docker compose logs -f --tail=100
+
+ps:
+	docker compose ps
+
+seed:
+	docker compose --profile seed run --rm seed
+
+seed-load:
+	docker compose --profile seed run --rm seed node src/seedLoad.js
+
+install:
+	cd backend && npm ci
+	cd frontend && npm ci
+
+lint:
+	cd backend && npm run lint
+	cd frontend && npm run lint
+
+test:
+	bash scripts/test.sh
+
+smoke:
+	bash scripts/smoke.sh

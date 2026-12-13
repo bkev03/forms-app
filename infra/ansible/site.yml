@@ -1,0 +1,123 @@
+---
+# Bootstraps the local WSL (Ubuntu) host with the DevOps tooling used by this project.
+# Run through scripts/bootstrap-host.sh. The playbook is idempotent: a second run
+# reports changed=0.
+- name: Bootstrap the WSL host
+  hosts: localhost
+  gather_facts: true
+
+  tasks:
+    - name: Install base packages
+      become: true
+      ansible.builtin.apt:
+        name: "{{ apt_packages }}"
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    # Docker Engine is expected to be installed already (Docker Engine in WSL or
+    # Docker Desktop with WSL integration). The playbook only verifies it.
+    - name: Check that the Docker CLI can reach a daemon
+      ansible.builtin.command: docker info --format '{{ "{{.ServerVersion}}" }}'
+      register: docker_info
+      changed_when: false
+      failed_when: docker_info.rc != 0
+
+    - name: Create tool directories
+      become: true
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ tools_dir }}"
+        - "{{ tools_cache_dir }}"
+
+    # --- single-binary tools (kubectl, kind) ---
+    - name: Download binary tools (sha256 verified)
+      become: true
+      ansible.builtin.get_url:
+        url: "{{ item.url }}"
+        dest: "{{ tools_dir }}/{{ item.name }}-{{ item.version }}"
+        checksum: "sha256:{{ item.sha256 }}"
+        mode: "0755"
+      loop: "{{ tools_binaries }}"
+      loop_control:
+        label: "{{ item.name }} {{ item.version }}"
+
+    - name: Link binary tools into the PATH
+      become: true
+      ansible.builtin.file:
+        src: "{{ tools_dir }}/{{ item.name }}-{{ item.version }}"
+        dest: "{{ tools_bin_dir }}/{{ item.name }}"
+        state: link
+      loop: "{{ tools_binaries }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    # --- archive tools (helm, opentofu, k6, node.js) ---
+    - name: Download archive tools (sha256 verified)
+      become: true
+      ansible.builtin.get_url:
+        url: "{{ item.url }}"
+        dest: "{{ tools_cache_dir }}/{{ item.url | basename }}"
+        checksum: "sha256:{{ item.sha256 }}"
+        mode: "0644"
+      loop: "{{ tools_archives }}"
+      loop_control:
+        label: "{{ item.name }} {{ item.version }}"
+
+    - name: Create archive extraction directories
+      become: true
+      ansible.builtin.file:
+        path: "{{ tools_dir }}/{{ item.name }}-{{ item.version }}"
+        state: directory
+        mode: "0755"
+      loop: "{{ tools_archives }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Extract archive tools
+      become: true
+      ansible.builtin.unarchive:
+        src: "{{ tools_cache_dir }}/{{ item.url | basename }}"
+        dest: "{{ tools_dir }}/{{ item.name }}-{{ item.version }}"
+        remote_src: true
+        extra_opts: ["--strip-components={{ item.strip }}"]
+        creates: "{{ tools_dir }}/{{ item.name }}-{{ item.version }}/{{ item.bins[0] }}"
+      loop: "{{ tools_archives }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Link archive tool executables into the PATH
+      become: true
+      ansible.builtin.file:
+        src: "{{ tools_dir }}/{{ item.0.name }}-{{ item.0.version }}/{{ item.1 }}"
+        dest: "{{ tools_bin_dir }}/{{ item.1 | basename }}"
+        state: link
+      loop: "{{ tools_archives | subelements('bins') }}"
+      loop_control:
+        label: "{{ item.1 | basename }}"
+
+    # --- verification (prints versions; useful as evidence) ---
+    - name: Collect installed tool versions
+      ansible.builtin.command: "{{ item }}"
+      loop:
+        - docker --version
+        - node --version
+        - npm --version
+        - kubectl version --client
+        - kind version
+        - helm version --short
+        - tofu version
+        - k6 version
+        - jq --version
+        - make --version
+      register: tool_versions
+      changed_when: false
+      loop_control:
+        label: "{{ item }}"
+
+    - name: Show tool versions
+      ansible.builtin.debug:
+        msg: "{{ tool_versions.results | map(attribute='stdout_lines') | map('first') | list }}"

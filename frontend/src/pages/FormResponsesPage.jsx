@@ -44,7 +44,7 @@ export default function FormResponsesPage() {
         <div>
             <p><Link to="/my-forms">← Back to my forms</Link></p>
             <h1>Responses to "{form?.title}"</h1>
-            <p>Total: {pagination.total}</p>
+            <p>Total: {pagination.total} · <Link to={`/my-forms/${id}/stats`}>View statistics →</Link></p>
             {responses.length === 0 ? (
                 <p>No responses yet.</p>
             ) : (

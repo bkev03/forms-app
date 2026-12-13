@@ -11,6 +11,7 @@ import FormEditPage from './pages/FormEditPage.jsx';
 import FormResponsesPage from './pages/FormResponsesPage.jsx';
 import ResponseDetailPage from './pages/ResponseDetailPage.jsx';
 import MyResponsesPage from './pages/MyResponsesPage.jsx';
+import FormStatsPage from './pages/FormStatsPage.jsx';
 
 export default function App() {
     return (
@@ -32,6 +33,7 @@ export default function App() {
                         <Route path="/my-forms/new" element={<FormEditPage />} />
                         <Route path="/my-forms/:id/edit" element={<FormEditPage />} />
                         <Route path="/my-forms/:id/responses" element={<FormResponsesPage />} />
+                        <Route path="/my-forms/:id/stats" element={<FormStatsPage />} />
                     </Route>
 
                     <Route path="*" element={<NotFound />} />

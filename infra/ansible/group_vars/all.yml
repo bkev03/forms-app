@@ -1,0 +1,56 @@
+---
+# Pinned tool versions and checksums (linux/amd64).
+# To upgrade a tool: change version, url and sha256 together, then re-run the playbook.
+# Checksums come from the upstream release pages (sha256).
+
+tools_dir: /opt/devops-tools
+tools_cache_dir: /opt/devops-tools/cache
+tools_bin_dir: /usr/local/bin
+
+apt_packages:
+  - ca-certificates
+  - curl
+  - git
+  - jq
+  - make
+  - unzip
+  - xz-utils
+
+# Tools that are a single downloaded binary.
+tools_binaries:
+  - name: kubectl
+    version: v1.37.4
+    url: https://dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl
+    sha256: dbb78632a3ce9f64c5dbe98bf4200d3063ef67f806745cdf95caf0e1497f4ca8
+  - name: kind
+    version: v0.33.0
+    url: https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64
+    sha256: aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d
+
+# Tools that ship as an archive. `strip` = leading path components to drop,
+# `bins` = executables (relative to the extracted directory) linked into tools_bin_dir.
+tools_archives:
+  - name: helm
+    version: v4.3.3
+    url: https://get.helm.sh/helm-v4.3.3-linux-amd64.tar.gz
+    sha256: 6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656
+    strip: 1
+    bins: [helm]
+  - name: opentofu
+    version: v1.13.11
+    url: https://github.com/opentofu/opentofu/releases/download/v1.13.11/tofu_1.13.11_linux_amd64.tar.gz
+    sha256: a1a6709a90d0e83a8ad8108df9a1aeec7e9d33127670e5a4ccbe244125a79e44
+    strip: 0
+    bins: [tofu]
+  - name: k6
+    version: v2.4.0
+    url: https://github.com/grafana/k6/releases/download/v2.4.0/k6-v2.4.0-linux-amd64.tar.gz
+    sha256: 5a5ecf23529ccf93135bc7e5b0c1cd5126ecf5f2672e22eed1556a0ab74abb87
+    strip: 1
+    bins: [k6]
+  - name: nodejs
+    version: v24.24.0
+    url: https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.xz
+    sha256: e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17
+    strip: 1
+    bins: [bin/node, bin/npm, bin/npx]

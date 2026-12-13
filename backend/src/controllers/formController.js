@@ -1,6 +1,10 @@
 import Form from "../models/Form.js";
 import Response from "../models/Response.js";
+import Job from "../models/Job.js";
 import { handleError } from "../utils/handleError.js";
+import { parsePagination } from "../utils/pagination.js";
+import { formsCreatedTotal, formStatsDuration } from "../config/metrics.js";
+import { getStatsForForm } from "../services/statsService.js";
 
 export async function createForm(req, res) {
     try {
@@ -13,6 +17,7 @@ export async function createForm(req, res) {
             questions
         });
         await newForm.save();
+        formsCreatedTotal.inc();
         res.status(201).json(newForm);
     } catch (error) {
         return handleError(error, res, "createForm controller");
@@ -21,9 +26,7 @@ export async function createForm(req, res) {
 
 export async function getAllOpenForms(req, res) {
     try {
-        const page = Math.max(1, parseInt(req.query.page) || 1);
-        const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
-        const skip = (page - 1) * limit;
+        const { page, limit, skip } = parsePagination(req.query);
 
         const [data, total] = await Promise.all([
             Form.find({ isOpen: true }).sort({ createdAt: -1 }).skip(skip).limit(limit),
@@ -57,9 +60,7 @@ export async function getFormById(req, res) {
 
 export async function getMyForms(req, res) {
     try {
-        const page = Math.max(1, parseInt(req.query.page) || 1);
-        const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
-        const skip = (page - 1) * limit;
+        const { page, limit, skip } = parsePagination(req.query);
 
         const [data, total] = await Promise.all([
             Form.find({ owner: req.user._id }).sort({ createdAt: -1 }).skip(skip).limit(limit),
@@ -111,6 +112,7 @@ export async function deleteForm(req, res) {
 
         await Form.findByIdAndDelete(formId);
         await Response.deleteMany({ formId });
+        await Job.deleteMany({ formId });
         res.status(200).json({ message: "Form deleted successfully." });
     } catch (error) {
         return handleError(error, res, "deleteForm controller");
@@ -131,10 +133,30 @@ export async function changeStatus(req, res) {
         const updatedForm = await Form.findByIdAndUpdate(
             formId,
             { $set: { isOpen: !form.isOpen } },
-            { new: true }
+            { returnDocument: 'after' }
         );
         res.status(200).json(updatedForm);
     } catch (error) {
         return handleError(error, res, "changeStatus controller");
+    }
+}
+
+export async function getFormStats(req, res) {
+    try {
+        const form = await Form.findById(req.params.id);
+        if (!form) {
+            return res.status(404).json({ error: "Form not found." });
+        }
+        if (form.owner.toString() !== req.user._id.toString()) {
+            return res.status(403).json({ error: "You do not own this form." });
+        }
+
+        const stopTimer = formStatsDuration.startTimer();
+        const stats = await getStatsForForm(form);
+        stopTimer();
+
+        res.status(200).json(stats);
+    } catch (error) {
+        return handleError(error, res, "getFormStats controller");
     }
 }

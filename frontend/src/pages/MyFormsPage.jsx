@@ -77,6 +77,7 @@ export default function MyFormsPage() {
                             <Link to={`/forms/${form._id}`}>View</Link>
                             <Link to={`/my-forms/${form._id}/edit`}>Edit</Link>
                             <Link to={`/my-forms/${form._id}/responses`}>Responses</Link>
+                            <Link to={`/my-forms/${form._id}/stats`}>Statistics</Link>
                             <button type="button" onClick={() => handleToggleStatus(form._id)}>
                                 {form.isOpen ? 'Unpublish' : 'Publish'}
                             </button>
