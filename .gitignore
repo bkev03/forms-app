@@ -16,3 +16,7 @@ backups/
 # Local env files (the example stays tracked)
 .env.*
 !.env.example
+
+
+# Scan reports and SBOMs
+reports/

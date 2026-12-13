@@ -117,3 +117,38 @@ jobs:
             compose-ps.txt
             compose-logs.txt
           retention-days: 14
+
+  # Secrets, vulnerable dependencies and Dockerfile mistakes in the repository.
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Audit the production dependencies
+        run: |
+          npm audit --prefix backend --omit=dev --audit-level=high
+          npm audit --prefix frontend --omit=dev --audit-level=high
+      - name: Scan the repository with Trivy
+        run: bash scripts/scan-repo.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: repository-scan
+          path: reports/
+          retention-days: 30
+
+  # Only code that passed the jobs above becomes an image. Pushes to develop
+  # publish it; pull requests only build and scan it.
+  images:
+    needs: [backend, frontend, smoke, security]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/images.yml
+    with:
+      publish: ${{ github.event_name == 'push' }}

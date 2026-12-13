@@ -2,7 +2,7 @@
 export APP_VERSION ?= dev
 export GIT_SHA ?= $(shell git rev-parse HEAD 2>/dev/null || echo unknown)
 
-.PHONY: help env up down clean logs ps seed seed-load install lint test smoke
+.PHONY: help env up down clean logs ps seed seed-load install lint test smoke scan
 
 help:
 	@echo "env        create .env with random secrets (keeps an existing one)"
@@ -10,6 +10,7 @@ help:
 	@echo "seed       demo data (users, forms, responses)"
 	@echo "seed-load  large data set for export and load tests"
 	@echo "smoke      verify the main user flows on the running stack"
+	@echo "scan       SBOM and security scan of the images and the repository (reports/)"
 	@echo "logs | ps | down | clean (also deletes the database)"
 	@echo "install | lint | test   work on the source code (needs Node.js)"
 
@@ -50,3 +51,9 @@ test:
 
 smoke:
 	bash scripts/smoke.sh
+
+scan: env
+	docker compose build --pull
+	bash scripts/scan-image.sh quickforms-backend:$(APP_VERSION)
+	bash scripts/scan-image.sh quickforms-frontend:$(APP_VERSION)
+	bash scripts/scan-repo.sh
