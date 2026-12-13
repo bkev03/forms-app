@@ -2,7 +2,7 @@
 export APP_VERSION ?= dev
 export GIT_SHA ?= $(shell git rev-parse HEAD 2>/dev/null || echo unknown)
 
-.PHONY: help env up down clean logs ps seed seed-load install lint test smoke scan cluster cluster-down argocd-password deploy
+.PHONY: help env up down clean logs ps seed seed-load install lint test smoke scan cluster cluster-down argocd-password grafana-password deploy
 
 help:
 	@echo "env        create .env with random secrets (keeps an existing one)"
@@ -13,8 +13,9 @@ help:
 	@echo "scan       SBOM and security scan of the images and the repository (reports/)"
 	@echo "logs | ps | down | clean (also deletes the database)"
 	@echo "install | lint | test   work on the source code (needs Node.js)"
-	@echo "cluster | cluster-down   local Kubernetes cluster with namespaces, secrets and Argo CD"
+	@echo "cluster | cluster-down   local Kubernetes cluster: namespaces, secrets, monitoring, Argo CD"
 	@echo "argocd-password          admin password of the Argo CD UI (http://localhost:8090)"
+	@echo "grafana-password         admin password of Grafana (http://localhost:8030)"
 	@echo "deploy [ENV=dev|prod]    manual Helm install, only without Argo CD (it reverts manual changes)"
 
 env:
@@ -77,6 +78,10 @@ cluster-down:
 argocd-password:
 	@kubectl --context kind-quickforms -n argocd get secret argocd-initial-admin-secret \
 		-o jsonpath='{.data.password}' | base64 -d; echo
+
+grafana-password:
+	@kubectl --context kind-quickforms -n monitoring get secret grafana-admin \
+		-o jsonpath='{.data.admin-password}' | base64 -d; echo
 
 ENV ?= dev
 HELM_RELEASE = quickforms deploy/helm/forms-app --kube-context kind-quickforms

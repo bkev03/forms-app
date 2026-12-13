@@ -1,6 +1,7 @@
 # Layer 2: one namespace per environment with its own generated secrets. The
 # values exist only in the cluster and in the local, git-ignored state file.
-# Argo CD, which deploys into these namespaces, is in argocd.tf.
+# Argo CD, which deploys into these namespaces, is in argocd.tf; Prometheus and
+# Grafana are in monitoring.tf.
 terraform {
   required_version = ">= 1.9"
 
