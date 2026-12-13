@@ -1,0 +1,51 @@
+# Defaults, on the safe side: no demo data. The environments override them in
+# deploy/environments/<name>/values.yaml.
+
+image:
+  # "-backend" and "-frontend" are appended to this.
+  repository: ghcr.io/bkev03/forms-app
+  tag: sha-81e1164
+  pullPolicy: IfNotPresent
+
+# Secrets that must already exist in the namespace (created by infra/tofu/platform).
+secrets:
+  app: quickforms-app
+  mongo: quickforms-mongo
+  seed: quickforms-seed
+
+config:
+  logLevel: info
+  corsOrigin: http://localhost:8082
+  workerSimulatedDelayMs: 0
+
+backend:
+  replicas: 1
+  resources:
+    requests: { cpu: 50m, memory: 96Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+
+worker:
+  replicas: 1
+  resources:
+    requests: { cpu: 25m, memory: 96Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+
+frontend:
+  replicas: 1
+  nodePort: 30082
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { cpu: 200m, memory: 96Mi }
+
+mongodb:
+  image: mongo:8.0
+  storage: 1Gi
+  cacheSizeGB: "0.25"
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    # The mongosh probes run inside this limit too.
+    limits: { cpu: "1", memory: 768Mi }
+
+# Demo accounts and forms, loaded once into an empty database. Never in production.
+seed:
+  enabled: false

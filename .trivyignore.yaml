@@ -1,0 +1,10 @@
+# Exceptions of the repository scan. Every entry needs a reason and an expiry
+# date; see docs/security.md.
+misconfigurations:
+  - id: KSV-0109
+    paths:
+      - "deploy/helm/forms-app/templates/mongodb.yaml"
+    statement: >-
+      False positive: the init script in the ConfigMap reads the password from
+      the environment (process.env), the ConfigMap holds no secret value.
+    expired_at: 2027-06-30

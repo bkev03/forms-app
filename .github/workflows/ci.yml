@@ -118,6 +118,27 @@ jobs:
             compose-logs.txt
           retention-days: 14
 
+  # The chart must be valid and render for every environment.
+  chart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Lint and render the Helm chart
+        run: |
+          for env in dev prod; do
+            values="deploy/environments/$env/values.yaml"
+            helm lint deploy/helm/forms-app --strict -f "$values"
+            helm template quickforms deploy/helm/forms-app -n "forms-$env" -f "$values" > "rendered-$env.yaml"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rendered-manifests
+          path: rendered-*.yaml
+          retention-days: 30
+
   # Secrets, vulnerable dependencies and Dockerfile mistakes in the repository.
   security:
     runs-on: ubuntu-latest

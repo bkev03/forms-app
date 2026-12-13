@@ -28,7 +28,8 @@ echo "== secrets"
 trivy --scanners secret --exit-code 1 | tee "$reports/repo-secrets.txt"
 
 echo "== production dependencies and Dockerfiles"
-trivy --scanners vuln,misconfig --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 |
+trivy --scanners vuln,misconfig --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+  --ignorefile /repo/.trivyignore.yaml |
   tee "$reports/repo-findings.txt"
 
 echo "== development dependencies (report only)"

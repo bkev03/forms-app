@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  labels:
+    app.kubernetes.io/name: worker
+    {{- include "forms.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.worker.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: worker
+        {{- include "forms.labels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      # Otherwise a Service named "worker" injects WORKER_PORT=tcp://... into the pods.
+      enableServiceLinks: false
+      # Longer than the job lease, so a running export can finish or be released.
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        {{- include "forms.podSecurity" 1000 | nindent 8 }}
+      containers:
+        - name: worker
+          image: {{ include "forms.backendImage" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["node", "src/worker.js"]
+          securityContext:
+            {{- include "forms.containerSecurity" . | nindent 12 }}
+          ports:
+            - name: metrics
+              containerPort: 9100
+          envFrom:
+            - configMapRef:
+                name: forms-config
+          env:
+            {{- include "forms.secretEnv" (dict "name" "MONGODB_URL" "secret" .Values.secrets.app) | nindent 12 }}
+            - name: WORKER_SIMULATED_DELAY_MS
+              value: {{ .Values.config.workerSimulatedDelayMs | quote }}
+          startupProbe:
+            httpGet: { path: /healthz, port: metrics }
+            periodSeconds: 2
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: { path: /healthz, port: metrics }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /readyz, port: metrics }
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.worker.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+# Only for metrics scraping; nothing else calls the worker.
+apiVersion: v1
+kind: Service
+metadata:
+  name: worker
+  labels:
+    app.kubernetes.io/name: worker
+    {{- include "forms.labels" . | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: worker
+  ports:
+    - name: metrics
+      port: 9100
+      targetPort: metrics

@@ -2,7 +2,7 @@
 export APP_VERSION ?= dev
 export GIT_SHA ?= $(shell git rev-parse HEAD 2>/dev/null || echo unknown)
 
-.PHONY: help env up down clean logs ps seed seed-load install lint test smoke scan
+.PHONY: help env up down clean logs ps seed seed-load install lint test smoke scan cluster cluster-down deploy
 
 help:
 	@echo "env        create .env with random secrets (keeps an existing one)"
@@ -13,6 +13,8 @@ help:
 	@echo "scan       SBOM and security scan of the images and the repository (reports/)"
 	@echo "logs | ps | down | clean (also deletes the database)"
 	@echo "install | lint | test   work on the source code (needs Node.js)"
+	@echo "cluster | cluster-down   local Kubernetes cluster with namespaces and secrets"
+	@echo "deploy [ENV=dev|prod]    install or upgrade the Helm release in the cluster"
 
 env:
 	bash scripts/gen-env.sh
@@ -57,3 +59,22 @@ scan: env
 	bash scripts/scan-image.sh quickforms-backend:$(APP_VERSION)
 	bash scripts/scan-image.sh quickforms-frontend:$(APP_VERSION)
 	bash scripts/scan-repo.sh
+
+TOFU_APPLY = tofu init -input=false && tofu apply -input=false -auto-approve
+
+cluster:
+	bash scripts/cluster-start.sh
+	cd infra/tofu/cluster && $(TOFU_APPLY)
+	cd infra/tofu/platform && $(TOFU_APPLY)
+
+# The platform first: its resources live inside the cluster.
+cluster-down:
+	bash scripts/cluster-start.sh
+	cd infra/tofu/platform && tofu destroy -input=false -auto-approve
+	cd infra/tofu/cluster && tofu destroy -input=false -auto-approve
+
+ENV ?= dev
+HELM_RELEASE = quickforms deploy/helm/forms-app --kube-context kind-quickforms
+
+deploy:
+	helm upgrade --install $(HELM_RELEASE) -n forms-$(ENV) -f deploy/environments/$(ENV)/values.yaml --wait --timeout 5m

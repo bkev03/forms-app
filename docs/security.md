@@ -52,7 +52,7 @@ make up
 
 | Hol | Mit vizsgál | Mikor állítja meg a folyamatot |
 |---|---|---|
-| `security` job | futó függőségek (`npm audit`, Trivy), titkok a repóban, Dockerfile-beállítások | bármilyen titok; `HIGH`/`CRITICAL` függőséghiba vagy hibás beállítás |
+| `security` job | futó függőségek (`npm audit`, Trivy), titkok a repóban, Dockerfile- és Helm-beállítások | bármilyen titok; `HIGH`/`CRITICAL` függőséghiba vagy hibás beállítás |
 | `security` job | fejlesztői függőségek | nem állítja meg, csak jelentés készül |
 | `images` job | a kész image-ek csomagjai, fájljai és beállításai | bármilyen titok; javítható `HIGH`/`CRITICAL` sebezhetőség |
 
@@ -69,7 +69,11 @@ make up
 | 2026-12-13 | A Vite 5.4 fejlesztői szerverében `HIGH` sebezhetőség (CVE-2026-112942) | frissítés Vite 6.4-re |
 | 2026-12-13 | `nodemon` → `minimatch`: két `moderate` hiba | elfogadva: csak fejlesztői eszköz, nincs benne az image-ben, és a javasolt javítás visszalépés egy régebbi verzióra |
 
-Kivétellista (`.trivyignore`) jelenleg nincs. Új kivétel csak indoklással és lejárati dátummal vehető fel.
+A kivételek a `.trivyignore.yaml` fájlban vannak, mindegyik indoklással és lejárati dátummal. Jelenleg egy van:
+
+| Azonosító | Hol | Indoklás |
+|---|---|---|
+| `KSV-0109` | a chart MongoDB init ConfigMap-je | téves riasztás: a script a jelszót környezeti változóból olvassa, a ConfigMap nem tartalmaz titkot |
 
 ## Ismert korlátok
 
