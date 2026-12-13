@@ -173,3 +173,27 @@ jobs:
     uses: ./.github/workflows/images.yml
     with:
       publish: ${{ github.event_name == 'push' }}
+
+  # GitOps: the dev environment follows develop. This commit points it at the
+  # images published above, and Argo CD rolls them out. A commit made with the
+  # workflow token starts no new run, so this cannot loop.
+  deploy-dev:
+    needs: [images, chart]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+      - name: Point the dev environment at the new images
+        run: |
+          tag="sha-${GITHUB_SHA::7}"
+          bash scripts/set-image-tag.sh dev "$tag"
+          if git diff --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore(deploy): deploy $tag to dev"
+          git push
