@@ -4,11 +4,13 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
-FROM node:24-alpine
+FROM node:24-alpine AS runtime
 LABEL org.opencontainers.image.title="quickforms-backend" \
       org.opencontainers.image.description="QuickForms API and background worker"
-# The package managers are not needed at run time and only widen the attack surface.
-RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn-*
+# Security patches published since the base image was built. The package
+# managers are not needed at run time and only widen the attack surface.
+RUN apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn-*
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json ./
