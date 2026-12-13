@@ -117,3 +117,14 @@ jobs:
             compose-ps.txt
             compose-logs.txt
           retention-days: 14
+
+  # Only code that passed the jobs above becomes an image. Pushes to develop
+  # publish it; pull requests only build and scan it.
+  images:
+    needs: [backend, frontend, smoke]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/images.yml
+    with:
+      publish: ${{ github.event_name == 'push' }}
