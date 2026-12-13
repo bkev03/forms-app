@@ -1,6 +1,6 @@
 # Production: changes only on purpose, no demo data. http://localhost:8082
 image:
-  tag: sha-81e1164
+  tag: v1.0.0
 
 config:
   logLevel: info
