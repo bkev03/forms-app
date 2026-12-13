@@ -29,3 +29,31 @@ variable "mongodb_host" {
   type        = string
   default     = "mongodb"
 }
+
+variable "argocd_chart_version" {
+  type    = string
+  default = "10.20.9"
+}
+
+variable "argocd_apps_chart_version" {
+  type    = string
+  default = "2.0.10"
+}
+
+variable "argocd_node_port" {
+  description = "Must match a published port of the cluster module."
+  type        = number
+  default     = 30090
+}
+
+variable "gitops_repository" {
+  description = "Repository Argo CD reads. It is public, so no credential is needed."
+  type        = string
+  default     = "https://github.com/bkev03/forms-app.git"
+}
+
+variable "gitops_root_revision" {
+  description = "Branch of the list of applications: main, the released state."
+  type        = string
+  default     = "main"
+}
