@@ -56,6 +56,8 @@ resource "helm_release" "root_app" {
   repository = "https://argoproj.github.io/argo-helm"
   chart      = "argocd-apps"
   version    = var.argocd_apps_chart_version
+  # The applications create ServiceMonitors, so those types must exist first.
+  depends_on = [helm_release.monitoring]
 
   values = [yamlencode({
     applications = {

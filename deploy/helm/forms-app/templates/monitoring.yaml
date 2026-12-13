@@ -1,0 +1,128 @@
+{{- if .Values.monitoring.enabled }}
+{{- $ns := .Release.Namespace }}
+{{- $api := printf "namespace=\"%s\",route=~\"/api/.*\"" $ns }}
+{{- $submit := printf "namespace=\"%s\",method=\"POST\",route=\"/api/responses\"" $ns }}
+# What Prometheus scrapes and alerts on. The objectives and the reasoning behind
+# the thresholds are in docs/slo.md.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: backend
+  labels:
+    app.kubernetes.io/name: backend
+    {{- include "forms.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: backend
+  endpoints:
+    - port: http
+      path: /metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: worker
+  labels:
+    app.kubernetes.io/name: worker
+    {{- include "forms.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: worker
+  endpoints:
+    - port: metrics
+      path: /metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: forms-slo
+  labels:
+    {{- include "forms.labels" . | nindent 4 }}
+spec:
+  groups:
+    - name: forms-sli-{{ $ns }}
+      rules:
+        # SLI: share of bad events per time window.
+        {{- range $window := list "5m" "30m" "1h" "6h" }}
+        - record: sli:api_errors:ratio_rate{{ $window }}
+          expr: >-
+            (sum(rate(http_requests_total{ {{- $api }},status_code=~"5.."}[{{ $window }}])) or vector(0))
+            / sum(rate(http_requests_total{ {{- $api }}}[{{ $window }}]))
+          labels: { namespace: {{ $ns }} }
+        - record: sli:api_slow:ratio_rate{{ $window }}
+          expr: >-
+            1 - sum(rate(http_request_duration_seconds_bucket{ {{- $api }},le="0.3"}[{{ $window }}]))
+            / sum(rate(http_request_duration_seconds_count{ {{- $api }}}[{{ $window }}]))
+          labels: { namespace: {{ $ns }} }
+        - record: sli:submit_errors:ratio_rate{{ $window }}
+          expr: >-
+            (sum(rate(http_requests_total{ {{- $submit }},status_code=~"5.."}[{{ $window }}])) or vector(0))
+            / sum(rate(http_requests_total{ {{- $submit }}}[{{ $window }}]))
+          labels: { namespace: {{ $ns }} }
+        {{- end }}
+    - name: forms-alerts-{{ $ns }}
+      rules:
+        # Multi-window burn rate: the long window shows that a relevant part of
+        # the error budget is gone, the short one that it is still happening.
+        - alert: ApiErrorBudgetFastBurn
+          expr: >-
+            sli:api_errors:ratio_rate5m{namespace="{{ $ns }}"} > (14.4 * 0.005)
+            and sli:api_errors:ratio_rate1h{namespace="{{ $ns }}"} > (14.4 * 0.005)
+          for: 2m
+          labels: { severity: critical }
+          annotations:
+            summary: "{{ $ns }}: API errors burn the 28-day error budget 14.4 times too fast"
+        - alert: ApiErrorBudgetSlowBurn
+          expr: >-
+            sli:api_errors:ratio_rate30m{namespace="{{ $ns }}"} > (6 * 0.005)
+            and sli:api_errors:ratio_rate6h{namespace="{{ $ns }}"} > (6 * 0.005)
+          for: 15m
+          labels: { severity: warning }
+          annotations:
+            summary: "{{ $ns }}: API errors burn the 28-day error budget 6 times too fast"
+        - alert: ApiLatencyBudgetFastBurn
+          expr: >-
+            sli:api_slow:ratio_rate5m{namespace="{{ $ns }}"} > (14.4 * 0.05)
+            and sli:api_slow:ratio_rate1h{namespace="{{ $ns }}"} > (14.4 * 0.05)
+          for: 2m
+          labels: { severity: warning }
+          annotations:
+            summary: "{{ $ns }}: too many API requests take longer than 300 ms"
+        # With no ready pod the requests never reach the API, so the error ratio
+        # above cannot see such an outage.
+        - alert: BackendUnavailable
+          expr: kube_deployment_status_replicas_available{namespace="{{ $ns }}",deployment="backend"} < 1
+          for: 1m
+          labels: { severity: critical }
+          annotations:
+            summary: "{{ $ns }}: no backend pod is ready"
+        # A stopped worker reports nothing, so the queue alert alone is not enough.
+        - alert: WorkerUnavailable
+          expr: kube_deployment_status_replicas_available{namespace="{{ $ns }}",deployment="worker"} < 1
+          for: 2m
+          labels: { severity: warning }
+          annotations:
+            summary: "{{ $ns }}: no worker is ready, exports are not processed"
+        - alert: ExportQueueStuck
+          expr: max(job_oldest_pending_age_seconds{namespace="{{ $ns }}"}) > 300
+          for: 1m
+          labels: { severity: warning }
+          annotations:
+            summary: "{{ $ns }}: an export job has been waiting for more than 5 minutes"
+{{- if .Values.monitoring.dashboard }}
+---
+# Picked up by the Grafana sidecar.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: forms-dashboard
+  labels:
+    grafana_dashboard: "1"
+    {{- include "forms.labels" . | nindent 4 }}
+data:
+  forms-app.json: |-
+    {{- .Files.Get "dashboards/forms-app.json" | nindent 4 }}
+{{- end }}
+{{- end }}

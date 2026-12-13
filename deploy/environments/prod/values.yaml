@@ -20,3 +20,7 @@ worker:
 frontend:
   replicas: 2
   nodePort: 30082
+
+monitoring:
+  enabled: true
+  dashboard: true

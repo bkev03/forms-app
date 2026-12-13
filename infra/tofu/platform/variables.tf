@@ -46,6 +46,18 @@ variable "argocd_node_port" {
   default     = 30090
 }
 
+variable "monitoring_chart_version" {
+  description = "Version of the kube-prometheus-stack chart."
+  type        = string
+  default     = "96.2.1"
+}
+
+variable "grafana_node_port" {
+  description = "Must match a published port of the cluster module."
+  type        = number
+  default     = 30030
+}
+
 variable "gitops_repository" {
   description = "Repository Argo CD reads. It is public, so no credential is needed."
   type        = string

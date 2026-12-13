@@ -49,3 +49,10 @@ mongodb:
 # Demo accounts and forms, loaded once into an empty database. Never in production.
 seed:
   enabled: false
+
+# ServiceMonitors and alert rules need the Prometheus operator, which
+# infra/tofu/platform installs.
+monitoring:
+  enabled: false
+  # One Grafana dashboard serves every environment, so only one ships it.
+  dashboard: false
