@@ -1,6 +1,6 @@
 # Development: follows the newest build of develop. http://localhost:8081
 image:
-  tag: sha-d92eeab
+  tag: sha-9990ff8
 
 config:
   logLevel: debug
