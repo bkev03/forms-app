@@ -623,3 +623,70 @@ legend {
     padding-left: 1.2rem;
     overflow-wrap: anywhere;
 }
+
+/* --- Phones --- */
+
+@media (max-width: 600px) {
+    /* The name, the links and the account get their own rows. */
+    .header {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 0.75rem 1rem 0.5rem;
+    }
+
+    .logo {
+        padding: 0;
+    }
+
+    .nav {
+        column-gap: 1.25rem;
+        row-gap: 0.25rem;
+    }
+
+    /* Takes a whole row, leaving room for the log out button at its end. */
+    .nav .user-info {
+        flex: 1 1 calc(100% - 6rem);
+        min-width: 0;
+        overflow-wrap: anywhere;
+        padding-top: 0.25rem;
+    }
+
+    .nav .btn-link {
+        margin-left: auto;
+    }
+
+    .main {
+        margin: 1rem auto;
+        padding: 0 0.75rem;
+    }
+
+    .card {
+        padding: 1rem;
+    }
+
+    h1 {
+        font-size: 1.4rem;
+    }
+
+    h1, h2 {
+        overflow-wrap: anywhere;
+    }
+
+    /* Smaller text makes iOS zoom in on the focused field. */
+    input, textarea, select {
+        font-size: 1rem;
+    }
+
+    .question-editor {
+        padding: 0.75rem;
+    }
+
+    .question-editor-header {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .option-row input {
+        min-width: 0;
+    }
+}

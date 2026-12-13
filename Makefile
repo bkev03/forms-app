@@ -2,7 +2,7 @@
 export APP_VERSION ?= dev
 export GIT_SHA ?= $(shell git rev-parse HEAD 2>/dev/null || echo unknown)
 
-.PHONY: help env up down clean logs ps seed seed-load install lint test smoke scan cluster cluster-down argocd-password grafana-password deploy
+.PHONY: help env up down clean logs ps seed seed-load install lint test smoke scan cluster cluster-down argocd-password grafana-password load backup restore deploy
 
 help:
 	@echo "env        create .env with random secrets (keeps an existing one)"
@@ -16,6 +16,8 @@ help:
 	@echo "cluster | cluster-down   local Kubernetes cluster: namespaces, secrets, monitoring, Argo CD"
 	@echo "argocd-password          admin password of the Argo CD UI (http://localhost:8090)"
 	@echo "grafana-password         admin password of Grafana (http://localhost:8030)"
+	@echo "load [ENV=dev|prod]      k6 load test with SLO thresholds"
+	@echo "backup | restore [ENV=]  dump the database to backups/, restore with FILE=..."
 	@echo "deploy [ENV=dev|prod]    manual Helm install, only without Argo CD (it reverts manual changes)"
 
 env:
@@ -82,6 +84,19 @@ argocd-password:
 grafana-password:
 	@kubectl --context kind-quickforms -n monitoring get secret grafana-admin \
 		-o jsonpath='{.data.admin-password}' | base64 -d; echo
+
+PORT_dev = 8081
+PORT_prod = 8082
+
+load:
+	k6 run -e BASE_URL=http://127.0.0.1:$(PORT_$(ENV)) loadtest/load.js
+
+backup:
+	bash scripts/backup.sh $(ENV)
+
+restore:
+	@test -n "$(FILE)" || { echo "usage: make restore ENV=dev FILE=backups/<file>"; exit 1; }
+	bash scripts/restore.sh $(ENV) $(FILE)
 
 ENV ?= dev
 HELM_RELEASE = quickforms deploy/helm/forms-app --kube-context kind-quickforms
